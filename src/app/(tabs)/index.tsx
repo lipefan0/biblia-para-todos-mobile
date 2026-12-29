@@ -10,14 +10,17 @@ import { ThemedView } from '@/components/themed-view';
 import { VersionPicker } from '@/components/version-picker';
 import { Spacing } from '@/constants/theme';
 import { useReaderSettings } from '@/contexts/reader-settings';
+import { useThemePreference } from '@/contexts/theme-preference';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { formatReference } from '@/lib/books';
 import { readHref, SHORTCUTS } from '@/lib/routes';
+import { THEME_OPTIONS } from '@/lib/theme';
 import { PT_VERSIONS, versionCode } from '@/lib/versions';
 import { bibleApi } from '@/services/bible-api';
 
 export default function HomeScreen() {
   const { version, setVersion } = useReaderSettings();
+  const { preference, setPreference } = useThemePreference();
   const verse = useAsyncData(`random:${version}`, () => bibleApi.getRandomVerse(version));
 
   return (
@@ -71,6 +74,23 @@ export default function HomeScreen() {
             ))}
           </ScrollView>
           <VersionPicker />
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="smallBold" themeColor="textSecondary">
+            Aparência
+          </ThemedText>
+          <View style={styles.shortcuts}>
+            {THEME_OPTIONS.map((option) => (
+              <Chip
+                key={option.label}
+                label={option.label}
+                selected={option.value === preference}
+                accessibilityLabel={`Tema ${option.label.toLowerCase()}`}
+                onPress={() => setPreference(option.value)}
+              />
+            ))}
+          </View>
         </View>
 
         <View style={styles.section}>

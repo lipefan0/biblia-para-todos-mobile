@@ -7,34 +7,7 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    accent: '#1F6FDB',
-    onAccent: '#ffffff',
-    border: '#D9DBE0',
-    danger: '#B3261E',
-    highlight: '#FFF1B8',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    accent: '#6AA6FF',
-    onAccent: '#001A3D',
-    border: '#2E3135',
-    danger: '#F2B8B5',
-    highlight: '#4A3F10',
-  },
-} as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export { Colors, type ColorScheme, type ThemeColor } from '@/lib/palette';
 
 export const Fonts = Platform.select({
   ios: {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -24,6 +24,7 @@ import {
   type LineBreaker,
   type Page,
 } from '@/lib/paginate-chapter';
+import { keyToPageDelta, swipeDirection } from '@/lib/swipe';
 import type { Chapter } from '@/types/bible';
 
 import { Button } from './button';
@@ -69,6 +70,7 @@ export function PagedChapter({
 }: Props) {
   const theme = useTheme();
   const listRef = useRef<FlatList<PagerItemData>>(null);
+  const areaRef = useRef<ComponentRef<typeof View>>(null);
   const navigating = useRef(false);
 
   const [area, setArea] = useState<Area | null>(null);
@@ -160,6 +162,39 @@ export function PagedChapter({
     settle(target);
   };
 
+  // Web: setas do teclado e arrastar com o mouse também viram a página (no celular, o arraste é do próprio carrossel).
+  const turnPage = useEffectEvent((delta: number) => step(delta));
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = areaRef.current as unknown as HTMLElement | null;
+    let start: { x: number; y: number } | null = null;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      const delta = keyToPageDelta(event.key);
+      if (delta !== null) turnPage(delta);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button === 0) start = { x: event.clientX, y: event.clientY };
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!start) return;
+      const direction = swipeDirection({ dx: event.clientX - start.x, dy: event.clientY - start.y });
+      start = null;
+      if (direction) turnPage(direction === 'next' ? 1 : -1);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    node?.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      node?.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
+
   const textStyle = { fontSize, lineHeight, color: theme.text };
   const numberStyle = { color: theme.accent, fontSize: fontSize * 0.7, lineHeight, fontWeight: 700 as const };
 
@@ -212,7 +247,9 @@ export function PagedChapter({
               <View style={[styles.sentinel, { width: area.width, height: area.height }]}>
                 <ActivityIndicator color={theme.accent} />
                 <ThemedText type="small" themeColor="textSecondary">
-                  {item.kind === 'prev' ? 'Abrindo o capítulo anterior…' : 'Abrindo o próximo capítulo…'}
+                  {item.kind === 'prev'
+                    ? `Abrindo o capítulo ${chapter.number - 1}…`
+                    : `Abrindo o capítulo ${chapter.number + 1}…`}
                 </ThemedText>
               </View>
             );
@@ -245,7 +282,7 @@ export function PagedChapter({
 
   return (
     <View style={styles.root}>
-      <View style={styles.area} onLayout={onLayout}>
+      <View ref={areaRef} style={styles.area} onLayout={onLayout}>
         {body}
       </View>
       <View style={[styles.footer, { borderColor: theme.border }]}>
@@ -262,7 +299,7 @@ export function PagedChapter({
             {pages && page ? pageProgressLabel(pageIndex, pages.length) : 'Página …'}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.footerText}>
-            {page ? `${pageRangeLabel(page)} · capítulo ${chapter.number} de ${totalChapters}` : ' '}
+            {page ? `${pageRangeLabel(page)} · capítulo ${chapter.number} de ${totalChapters}${edgeNote(atStart, atEnd)}` : ' '}
           </ThemedText>
         </View>
         <Button
@@ -276,6 +313,13 @@ export function PagedChapter({
       </View>
     </View>
   );
+}
+
+/** Aviso nas pontas do livro, para o usuário saber que não há mais páginas. */
+function edgeNote(atStart: boolean, atEnd: boolean): string {
+  if (atEnd) return ' · fim do livro';
+  if (atStart) return ' · início do livro';
+  return '';
 }
 
 type PagerItemData = ReturnType<typeof buildPagerItems>[number];
