@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ThemedText } from './themed-text';
@@ -8,7 +8,8 @@ import { ThemedText } from './themed-text';
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  /** `primary` é a ação principal; `secondary` a de apoio; `ghost` a discreta (sem fundo); `danger` apaga algo. */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -16,7 +17,12 @@ type ButtonProps = {
 
 export function Button({ label, onPress, variant = 'primary', disabled, accessibilityLabel, style }: ButtonProps) {
   const theme = useTheme();
-  const primary = variant === 'primary';
+  const look = {
+    primary: { backgroundColor: theme.accent, borderColor: theme.accent, color: theme.onAccent },
+    danger: { backgroundColor: theme.danger, borderColor: theme.danger, color: theme.onAccent },
+    secondary: { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
+    ghost: { backgroundColor: 'transparent', borderColor: 'transparent', color: theme.accent },
+  }[variant];
 
   return (
     <Pressable
@@ -27,15 +33,12 @@ export function Button({ label, onPress, variant = 'primary', disabled, accessib
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        {
-          backgroundColor: primary ? theme.accent : theme.backgroundElement,
-          borderColor: primary ? theme.accent : theme.border,
-        },
+        { backgroundColor: look.backgroundColor, borderColor: look.borderColor },
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}>
-      <ThemedText type="smallBold" style={{ color: primary ? theme.onAccent : theme.text }}>
+      <ThemedText type="smallBold" style={{ color: look.color }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -44,10 +47,11 @@ export function Button({ label, onPress, variant = 'primary', disabled, accessib
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 44,
+    minHeight: MinTouchTarget,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',

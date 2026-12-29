@@ -1,21 +1,26 @@
 import type { Href } from 'expo-router';
 
 import type { Reference } from '../types/bible';
+import type { ReadingModeId } from './reading-modes';
 
 /** Valor do parâmetro `pagina` que pede a última página do capítulo. */
 export const LAST_PAGE_PARAM = 'ultima';
 
+type ReadParams = { abbrev: string; chapter: string; verse?: string; pagina?: string; mode?: ReadingModeId };
+
 /**
  * Rota de leitura de um capítulo. Com `verse`, abre na página desse versículo (com destaque);
- * com `lastPage`, abre na última página (ao voltar do capítulo seguinte).
+ * com `lastPage`, abre na última página (ao voltar do capítulo seguinte); com `mode`, lê na ordem
+ * desse modo (sem `mode`, a leitura é no modo Padrão).
  */
-export function readHref({ abbrev, chapter, verse }: Reference, options: { lastPage?: boolean } = {}): Href {
-  const params: { abbrev: string; chapter: string; verse?: string; pagina?: string } = {
-    abbrev,
-    chapter: String(chapter),
-  };
+export function readHref(
+  { abbrev, chapter, verse }: Reference,
+  options: { lastPage?: boolean; mode?: ReadingModeId } = {},
+): Href {
+  const params: ReadParams = { abbrev, chapter: String(chapter) };
   if (verse !== undefined) params.verse = String(verse);
   if (options.lastPage) params.pagina = LAST_PAGE_PARAM;
+  if (options.mode) params.mode = options.mode;
   return { pathname: '/read/[abbrev]/[chapter]', params };
 }
 
@@ -24,9 +29,11 @@ export function isLastPageParam(raw: string | string[] | undefined): boolean {
   return value === LAST_PAGE_PARAM;
 }
 
-/** Rota de escolha de capítulo de um livro. */
-export function bookHref(abbrev: string): Href {
-  return { pathname: '/livro/[abbrev]', params: { abbrev } };
+/** Rota de escolha de capítulo de um livro. O modo segue para a leitura. */
+export function bookHref(abbrev: string, mode?: ReadingModeId): Href {
+  const params: { abbrev: string; mode?: ReadingModeId } = { abbrev };
+  if (mode) params.mode = mode;
+  return { pathname: '/livro/[abbrev]', params };
 }
 
 /** Atalhos da tela inicial: livro e capítulo 1. */

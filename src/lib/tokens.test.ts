@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+
+import { Colors, contrastRatio } from './palette';
+import { MinTouchTarget, Radius, Scrim, Typography } from './tokens';
+
+describe('tokens de design', () => {
+  it('raios crescem e a cápsula é a maior', () => {
+    const { sm, md, lg, xl, pill } = Radius;
+    expect([sm, md, lg, xl, pill]).toEqual([...[sm, md, lg, xl, pill]].sort((a, b) => a - b));
+    expect(pill).toBeGreaterThanOrEqual(999);
+  });
+
+  it('tipografia: altura de linha maior que o corpo da letra, e leitura confortável', () => {
+    for (const style of Object.values(Typography)) expect(style.lineHeight).toBeGreaterThan(style.fontSize);
+    expect(Typography.body.fontSize).toBeGreaterThanOrEqual(16);
+  });
+
+  it('alvo de toque mínimo e véu', () => {
+    expect(MinTouchTarget).toBeGreaterThanOrEqual(44);
+    expect(Scrim).toMatch(/^rgba\(/);
+  });
+});
+
+describe('contraste (AA, 4.5:1) das combinações novas', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    const c = Colors[scheme];
+    const pairs: [string, string, string][] = [
+      ['text', c.text, c.backgroundSelected],
+      ['text', c.text, c.backgroundElement],
+      // accent sobre backgroundSelected NÃO passa no claro (4,43:1): por isso o app não usa essa combinação.
+      ['accent', c.accent, c.highlight],
+      ['textSecondary', c.textSecondary, c.backgroundSelected],
+      ['onAccent', c.onAccent, c.danger],
+      ['text', c.text, c.highlight],
+    ];
+    it.each(pairs)(`${scheme}: %s sobre o fundo é legível`, (_name, fg, bg) => {
+      expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});

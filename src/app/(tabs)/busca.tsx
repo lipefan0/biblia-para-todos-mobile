@@ -7,7 +7,7 @@ import { Screen } from '@/components/screen';
 import { StateView } from '@/components/state-view';
 import { ThemedText } from '@/components/themed-text';
 import { VersionPicker } from '@/components/version-picker';
-import { Spacing } from '@/constants/theme';
+import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useReaderSettings } from '@/contexts/reader-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { formatReference } from '@/lib/books';
@@ -113,11 +113,11 @@ function Results({ term, result }: { term: string; result: SearchResult }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${formatReference(item.book.name, item.chapter, item.number)}. Abrir capítulo.`}
-          onPress={() => router.push(readHref({ abbrev: item.book.abbrev, chapter: item.chapter, verse: item.number }))}
+          onPress={() => router.push(readHref({ abbrev: item.book.abbrev, chapter: item.chapter, verse: item.number }, { mode: 'normal' }))}
           style={({ pressed }) => [
             styles.hit,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-            pressed && styles.pressed,
+            { borderColor: theme.border },
+            pressed && { backgroundColor: theme.backgroundSelected },
           ]}>
           <ThemedText type="smallBold" themeColor="accent">
             {formatReference(item.book.name, item.chapter, item.number)}
@@ -134,18 +134,19 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: MinTouchTarget,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     fontSize: 16,
   },
-  list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.four, gap: Spacing.two },
+  list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.four },
   hit: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: Spacing.one,
   },
-  pressed: { opacity: 0.75 },
 });

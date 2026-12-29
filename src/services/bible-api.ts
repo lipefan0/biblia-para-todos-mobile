@@ -15,6 +15,7 @@ import type {
   SearchResult,
   Testament,
 } from '../types/bible';
+import { correctChapterCount } from '../lib/canon';
 
 export const DEFAULT_BIBLE_API_URL = 'https://abibliadigital.api.br/api';
 export const REQUEST_TIMEOUT_MS = 10_000;
@@ -98,7 +99,8 @@ export function parseBook(value: unknown): Book {
   const chapters = toNumber(value.chapters);
   if (chapters === null || chapters < 1) throw parseError('livro');
   const testament: Testament = value.testament === 'NT' ? 'NT' : 'VT';
-  return { abbrev: ref.abbrev, name: ref.name, testament, chapters };
+  // A API erra a contagem de alguns livros (Tito e Filemom): vale a tabela de correções.
+  return { abbrev: ref.abbrev, name: ref.name, testament, chapters: correctChapterCount(ref.abbrev, chapters) };
 }
 
 export function createBibleApi(options: BibleApiOptions = {}) {
