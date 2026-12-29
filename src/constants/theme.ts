@@ -8,6 +8,7 @@ import '@/global.css';
 import { Platform } from 'react-native';
 
 export { Colors, type ColorScheme, type ThemeColor } from '@/lib/palette';
+export { MinTouchTarget, Radius, Scrim, Typography } from '@/lib/tokens';
 
 export const Fonts = Platform.select({
   ios: {

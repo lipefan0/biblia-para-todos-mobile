@@ -300,3 +300,12 @@ describe('clearCache', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('parseBook (correção de Tito e Filemom)', () => {
+  it('corrige a contagem de capítulos que a API informa errada', async () => {
+    const { parseBook } = await import('./bible-api');
+    expect(parseBook({ abbrev: { pt: 'tt', en: 'tt' }, name: 'Tito', chapters: 2, testament: 'NT' }).chapters).toBe(3);
+    expect(parseBook({ abbrev: { pt: 'fm', en: 'phm' }, name: 'Filemom', chapters: 4, testament: 'NT' }).chapters).toBe(1);
+    expect(parseBook({ abbrev: { pt: 'gn', en: 'gn' }, name: 'Gênesis', chapters: 50, testament: 'VT' }).chapters).toBe(50);
+  });
+});

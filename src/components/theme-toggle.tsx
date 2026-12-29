@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useThemePreference } from '@/contexts/theme-preference';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     minHeight: 36,
     paddingHorizontal: Spacing.two,
-    borderRadius: 18,
+    borderRadius: Radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pressed: { opacity: 0.75 },

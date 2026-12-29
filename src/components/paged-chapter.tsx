@@ -46,8 +46,17 @@ type Measured = { signature: string; lines: Record<number, string[]> };
 
 type Props = {
   chapter: Chapter;
-  /** Quantos capítulos o livro tem (limita a troca de capítulo). */
+  /** Quantos capítulos o livro tem (só para o rodapé "capítulo N de total"). */
   totalChapters: number;
+  /** Existe capítulo antes/depois, na ordem do modo de leitura (inclui a virada de livro). */
+  hasPrev: boolean;
+  hasNext: boolean;
+  /** Nome do destino, para o aviso de transição (ex.: "Lucas 1"). */
+  prevLabel?: string;
+  nextLabel?: string;
+  /** Texto do aviso nas pontas (ex.: "início do roteiro"). */
+  startNote: string;
+  endNote: string;
   fontScale: number;
   /** Versículo a destacar (vindo da Busca ou do Versículo do Dia). */
   targetVerse?: number;
@@ -55,18 +64,25 @@ type Props = {
   startVerse?: number;
   openAtLastPage?: boolean;
   onVerseChange?: (verse: number) => void;
-  onNavigateChapter: (chapter: number, options: { lastPage: boolean }) => void;
+  /** Pedido de troca de capítulo; quem decide o destino é a tela (modo de leitura). */
+  onNavigate: (direction: 'prev' | 'next') => void;
 };
 
 export function PagedChapter({
   chapter,
   totalChapters,
+  hasPrev,
+  hasNext,
+  prevLabel,
+  nextLabel,
+  startNote,
+  endNote,
   fontScale,
   targetVerse,
   startVerse,
   openAtLastPage = false,
   onVerseChange,
-  onNavigateChapter,
+  onNavigate,
 }: Props) {
   const theme = useTheme();
   const listRef = useRef<FlatList<PagerItemData>>(null);
@@ -86,9 +102,6 @@ export function PagedChapter({
   const contentWidth = area ? Math.max(area.width - PAGE_PADDING_H * 2, 1) : 0;
   const contentHeight = area ? Math.max(area.height - PAGE_PADDING_V * 2 - HEIGHT_SAFETY, lineHeight) : 0;
   const signature = area ? `${chapter.number}|${contentWidth}x${contentHeight}|${fontSize}` : '';
-
-  const hasPrev = chapter.number > 1;
-  const hasNext = chapter.number < totalChapters;
 
   const measuredNow = measured?.signature === signature ? measured : null;
   const useEstimate = fallbackFor === signature;
@@ -151,8 +164,7 @@ export function PagedChapter({
     }
     if (navigating.current) return;
     navigating.current = true;
-    if (result.type === 'prev') onNavigateChapter(chapter.number - 1, { lastPage: true });
-    else onNavigateChapter(chapter.number + 1, { lastPage: false });
+    onNavigate(result.type);
   };
 
   const step = (delta: number) => {
@@ -247,9 +259,7 @@ export function PagedChapter({
               <View style={[styles.sentinel, { width: area.width, height: area.height }]}>
                 <ActivityIndicator color={theme.accent} />
                 <ThemedText type="small" themeColor="textSecondary">
-                  {item.kind === 'prev'
-                    ? `Abrindo o capítulo ${chapter.number - 1}…`
-                    : `Abrindo o capítulo ${chapter.number + 1}…`}
+                  {item.kind === 'prev' ? `Abrindo ${prevLabel ?? 'o capítulo anterior'}…` : `Abrindo ${nextLabel ?? 'o próximo capítulo'}…`}
                 </ThemedText>
               </View>
             );
@@ -299,7 +309,7 @@ export function PagedChapter({
             {pages && page ? pageProgressLabel(pageIndex, pages.length) : 'Página …'}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.footerText}>
-            {page ? `${pageRangeLabel(page)} · capítulo ${chapter.number} de ${totalChapters}${edgeNote(atStart, atEnd)}` : ' '}
+            {page ? `${pageRangeLabel(page)} · capítulo ${chapter.number} de ${totalChapters}${edgeNote(atStart, atEnd, startNote, endNote)}` : ' '}
           </ThemedText>
         </View>
         <Button
@@ -316,9 +326,9 @@ export function PagedChapter({
 }
 
 /** Aviso nas pontas do livro, para o usuário saber que não há mais páginas. */
-function edgeNote(atStart: boolean, atEnd: boolean): string {
-  if (atEnd) return ' · fim do livro';
-  if (atStart) return ' · início do livro';
+function edgeNote(atStart: boolean, atEnd: boolean, startNote: string, endNote: string): string {
+  if (atEnd) return ` · ${endNote}`;
+  if (atStart) return ` · ${startNote}`;
   return '';
 }
 

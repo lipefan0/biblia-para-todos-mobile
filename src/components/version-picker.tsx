@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PT_VERSIONS, groupVersions, versionCode, versionLabel } from '@/lib/versions';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useReaderSettings } from '@/contexts/reader-settings';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { useTheme } from '@/hooks/use-theme';
 import { bibleApi } from '@/services/bible-api';
 
+import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
 import { ThemedText } from './themed-text';
 
@@ -60,44 +61,34 @@ export function VersionPicker({ compact = false }: { compact?: boolean }) {
         <ThemedText type="smallBold">{compact ? versionCode(version) : `Versão: ${versionCode(version)}`} ▾</ThemedText>
       </Pressable>
 
-      <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <View style={styles.backdrop}>
-          <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-            <ThemedText type="subtitle" style={styles.title}>
-              Versão da Bíblia
-            </ThemedText>
-            <ScrollView contentContainerStyle={styles.list}>
-              <ThemedText type="smallBold" themeColor="textSecondary">
-                Português
-              </ThemedText>
-              {groups.portuguese.map((v) => renderOption(v.code, v.label))}
+      <BottomSheet visible={open} onClose={() => setOpen(false)} title="Versão da Bíblia">
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Português
+        </ThemedText>
+        {groups.portuguese.map((v) => renderOption(v.code, v.label))}
 
-              {versions.status === 'loading' && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  Buscando outras versões…
-                </ThemedText>
-              )}
-              {versions.status === 'error' && (
-                <View style={styles.errorBox}>
-                  <ThemedText type="small" themeColor="danger">
-                    Não foi possível carregar as outras versões. {versions.error.message}
-                  </ThemedText>
-                  <Button label="Tentar novamente" variant="secondary" onPress={versions.retry} />
-                </View>
-              )}
-              {groups.others.length > 0 && (
-                <>
-                  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupTitle}>
-                    Outros idiomas
-                  </ThemedText>
-                  {groups.others.map((v) => renderOption(v.code, v.label))}
-                </>
-              )}
-            </ScrollView>
-            <Button label="Fechar" variant="secondary" onPress={() => setOpen(false)} />
+        {versions.status === 'loading' && (
+          <ThemedText type="small" themeColor="textSecondary">
+            Buscando outras versões…
+          </ThemedText>
+        )}
+        {versions.status === 'error' && (
+          <View style={styles.errorBox}>
+            <ThemedText type="small" themeColor="danger">
+              Não foi possível carregar as outras versões. {versions.error.message}
+            </ThemedText>
+            <Button label="Tentar novamente" variant="secondary" onPress={versions.retry} />
           </View>
-        </View>
-      </Modal>
+        )}
+        {groups.others.length > 0 && (
+          <>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupTitle}>
+              Outros idiomas
+            </ThemedText>
+            {groups.others.map((v) => renderOption(v.code, v.label))}
+          </>
+        )}
+      </BottomSheet>
     </>
   );
 }
@@ -107,29 +98,20 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
-    borderRadius: 20,
+    borderRadius: Radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
   pressed: { opacity: 0.75 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: {
-    maxHeight: '85%',
-    padding: Spacing.three,
-    gap: Spacing.three,
-    borderTopLeftRadius: Spacing.four,
-    borderTopRightRadius: Spacing.four,
-  },
-  title: { fontSize: 24, lineHeight: 32 },
-  list: { gap: Spacing.two, paddingBottom: Spacing.three },
   groupTitle: { marginTop: Spacing.three },
   option: {
     minHeight: 44,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
