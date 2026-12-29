@@ -2,12 +2,26 @@ import type { Href } from 'expo-router';
 
 import type { Reference } from '../types/bible';
 
-/** Rota de leitura de um capítulo (com versículo para destacar, se houver). */
-export function readHref({ abbrev, chapter, verse }: Reference): Href {
-  return {
-    pathname: '/read/[abbrev]/[chapter]',
-    params: verse === undefined ? { abbrev, chapter: String(chapter) } : { abbrev, chapter: String(chapter), verse: String(verse) },
+/** Valor do parâmetro `pagina` que pede a última página do capítulo. */
+export const LAST_PAGE_PARAM = 'ultima';
+
+/**
+ * Rota de leitura de um capítulo. Com `verse`, abre na página desse versículo (com destaque);
+ * com `lastPage`, abre na última página (ao voltar do capítulo seguinte).
+ */
+export function readHref({ abbrev, chapter, verse }: Reference, options: { lastPage?: boolean } = {}): Href {
+  const params: { abbrev: string; chapter: string; verse?: string; pagina?: string } = {
+    abbrev,
+    chapter: String(chapter),
   };
+  if (verse !== undefined) params.verse = String(verse);
+  if (options.lastPage) params.pagina = LAST_PAGE_PARAM;
+  return { pathname: '/read/[abbrev]/[chapter]', params };
+}
+
+export function isLastPageParam(raw: string | string[] | undefined): boolean {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === LAST_PAGE_PARAM;
 }
 
 /** Rota de escolha de capítulo de um livro. */
