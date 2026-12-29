@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { Colors } from '@/constants/theme';
+import { AuthProvider } from '@/contexts/auth';
 import { ReaderSettingsProvider } from '@/contexts/reader-settings';
 import { ReadingModesProvider } from '@/contexts/reading-modes';
 import { ThemePreferenceProvider, useActiveScheme } from '@/contexts/theme-preference';
@@ -35,15 +36,17 @@ function ThemedStack() {
       <StatusBar style={statusBarStyle(scheme)} />
       <ReaderSettingsProvider>
         <ReadingModesProvider>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="livro/[abbrev]" options={{ title: 'Capítulos', headerBackTitle: 'Bíblia' }} />
-            {/* Sem o gesto de voltar do iOS: arrastar na leitura troca de página; o botão Voltar do cabeçalho segue valendo. */}
-            <Stack.Screen
-              name="read/[abbrev]/[chapter]"
-              options={{ title: 'Leitura', headerBackTitle: 'Voltar', gestureEnabled: false }}
-            />
-          </Stack>
+          <AuthProvider>
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="livro/[abbrev]" options={{ title: 'Capítulos', headerBackTitle: 'Bíblia' }} />
+              {/* Sem o gesto de voltar do iOS: arrastar na leitura troca de página; o botão Voltar do cabeçalho segue valendo. */}
+              <Stack.Screen
+                name="read/[abbrev]/[chapter]"
+                options={{ title: 'Leitura', headerBackTitle: 'Voltar', gestureEnabled: false }}
+              />
+            </Stack>
+          </AuthProvider>
         </ReadingModesProvider>
       </ReaderSettingsProvider>
     </ThemeProvider>

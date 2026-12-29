@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Radius, Scrim, Spacing } from '@/constants/theme';
@@ -28,7 +28,7 @@ export function BottomSheet({ visible, onClose, title, children, footer }: Botto
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: Scrim }]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.backdrop, { backgroundColor: Scrim }]}>
         {/* Área escura acima da folha: tocar fecha. O leitor de tela usa o botão "Fechar" da folha. */}
         <Pressable
           accessible={false}
@@ -45,12 +45,12 @@ export function BottomSheet({ visible, onClose, title, children, footer }: Botto
           <ThemedText type="heading" accessibilityRole="header">
             {title}
           </ThemedText>
-          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           {footer ?? <Button label="Fechar" variant="secondary" onPress={onClose} />}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

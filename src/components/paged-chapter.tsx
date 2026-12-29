@@ -64,6 +64,8 @@ type Props = {
   startVerse?: number;
   openAtLastPage?: boolean;
   onVerseChange?: (verse: number) => void;
+  /** Toque num versículo: abre o assistente de estudo daquela passagem. */
+  onStudyVerse?: (verse: number) => void;
   /** Pedido de troca de capítulo; quem decide o destino é a tela (modo de leitura). */
   onNavigate: (direction: 'prev' | 'next') => void;
 };
@@ -82,12 +84,15 @@ export function PagedChapter({
   startVerse,
   openAtLastPage = false,
   onVerseChange,
+  onStudyVerse,
   onNavigate,
 }: Props) {
   const theme = useTheme();
   const listRef = useRef<FlatList<PagerItemData>>(null);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
   const navigating = useRef(false);
+  // Na web, soltar o mouse depois de arrastar para virar a página não pode abrir o assistente.
+  const justDragged = useRef(false);
 
   const [area, setArea] = useState<Area | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
@@ -194,7 +199,13 @@ export function PagedChapter({
       if (!start) return;
       const direction = swipeDirection({ dx: event.clientX - start.x, dy: event.clientY - start.y });
       start = null;
-      if (direction) turnPage(direction === 'next' ? 1 : -1);
+      if (direction) {
+        justDragged.current = true;
+        setTimeout(() => {
+          justDragged.current = false;
+        }, 350);
+        turnPage(direction === 'next' ? 1 : -1);
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -206,6 +217,12 @@ export function PagedChapter({
       window.removeEventListener('pointerup', onPointerUp);
     };
   }, []);
+
+  const studyVerse = onStudyVerse
+    ? (verse: number) => {
+        if (!justDragged.current) onStudyVerse(verse);
+      }
+    : undefined;
 
   const textStyle = { fontSize, lineHeight, color: theme.text };
   const numberStyle = { color: theme.accent, fontSize: fontSize * 0.7, lineHeight, fontWeight: 700 as const };
@@ -277,6 +294,7 @@ export function PagedChapter({
                   numberStyle={numberStyle}
                   marked={segment.verse === targetVerse}
                   markColor={theme.highlight}
+                  onPress={studyVerse ? () => studyVerse(segment.verse) : undefined}
                 />
               ))}
             </View>
@@ -348,6 +366,7 @@ function VerseText({
   marked,
   markColor,
   onTextLayout,
+  onPress,
 }: TextStyleProps & {
   number: number;
   text: string;
@@ -355,11 +374,14 @@ function VerseText({
   marked?: boolean;
   markColor?: string;
   onTextLayout?: (event: TextLayoutEvent) => void;
+  onPress?: () => void;
 }) {
   return (
     <Text
       accessibilityLabel={showNumber ? `Versículo ${number}. ${text}` : text}
       onTextLayout={onTextLayout}
+      onPress={onPress}
+      accessibilityHint={onPress ? 'Toque para estudar este versículo com o assistente' : undefined}
       style={[textStyle, marked && markColor ? { backgroundColor: markColor } : null, styles.verse]}>
       {showNumber && <Text style={numberStyle}>{number} </Text>}
       {text.trim()}

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { PagedChapter } from '@/components/paged-chapter';
 import { Screen } from '@/components/screen';
+import { StudySheet } from '@/components/study-sheet';
 import { StateView } from '@/components/state-view';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
@@ -15,12 +16,14 @@ import { useReadingModes } from '@/contexts/reading-modes';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { useTheme } from '@/hooks/use-theme';
 import { findBook, formatReference } from '@/lib/books';
+import { versionLabel } from '@/lib/versions';
 import { bookNameOf } from '@/lib/canon';
 import { parseChapterParam, parseVerseParam } from '@/lib/chapters';
 import { adjacentReference, edgeLabel, MODE_INFO, parseModeParam, positionLabel, type ReadingModeId } from '@/lib/reading-modes';
 import { isLastPageParam, readHref } from '@/lib/routes';
 import { bibleApi } from '@/services/bible-api';
 import type { Book, Chapter } from '@/types/bible';
+import type { StudyRef } from '@/types/study';
 
 type Loaded = { book: Book; books: Book[]; chapter: Chapter };
 
@@ -38,6 +41,12 @@ export default function ReadScreen() {
   const chapterKey = `${abbrev}:${params.chapter}`;
   const [reading, setReading] = useState<{ key: string; verse: number } | null>(null);
   const startVerse = reading?.key === chapterKey ? reading.verse : targetVerse;
+  // Assistente de estudo: aberto pelo toque num versículo ou pelo botão "Estudar".
+  const [study, setStudy] = useState<StudyRef | null>(null);
+  const openStudy = (verse: number) => {
+    if (data.status !== 'success') return;
+    setStudy({ version, abbrev: data.data.book.abbrev, chapter: data.data.chapter.number, verse });
+  };
 
   const data = useAsyncData<Loaded>(`read:${version}:${abbrev}:${params.chapter}`, async () => {
     const books = await bibleApi.getBooks();
@@ -68,6 +77,14 @@ export default function ReadScreen() {
 
       <View style={[styles.toolbar, { borderColor: theme.border }]}>
         <VersionPicker compact />
+        <Button
+          label="Estudar"
+          variant="secondary"
+          accessibilityLabel="Estudar o versículo atual com o assistente"
+          disabled={data.status !== 'success'}
+          onPress={() => openStudy(reading?.key === chapterKey ? reading.verse : (targetVerse ?? 1))}
+          style={styles.fontButton}
+        />
         <View style={styles.fontControls}>
           <Button
             label="A-"
@@ -111,8 +128,19 @@ export default function ReadScreen() {
         <StateView kind="empty" message="Este capítulo não tem versículos nesta versão." />
       )}
       {data.status === 'success' && data.data.chapter.verses.length > 0 && (
-        <ReaderPager data={data.data} mode={mode} version={version} fontScale={fontScale} targetVerse={targetVerse} startVerse={startVerse} openAtLastPage={openAtLastPage} onVerseChange={(verse) => setReading({ key: chapterKey, verse })} />
+        <ReaderPager data={data.data} mode={mode} version={version} fontScale={fontScale} targetVerse={targetVerse} startVerse={startVerse} openAtLastPage={openAtLastPage} onVerseChange={(verse) => setReading({ key: chapterKey, verse })} onStudyVerse={openStudy} />
       )}
+
+      <StudySheet
+        visible={study !== null}
+        onClose={() => setStudy(null)}
+        passage={study}
+        label={
+          study && data.status === 'success'
+            ? `${formatReference(data.data.book.name, study.chapter, study.verse)} (${versionLabel(study.version)})`
+            : ''
+        }
+      />
     </Screen>
   );
 }
@@ -126,10 +154,11 @@ type PagerProps = {
   startVerse?: number;
   openAtLastPage: boolean;
   onVerseChange: (verse: number) => void;
+  onStudyVerse: (verse: number) => void;
 };
 
 /** Leitor paginado; o capítulo anterior e o seguinte seguem a ordem do modo (inclusive entre livros). */
-function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, openAtLastPage, onVerseChange }: PagerProps) {
+function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, openAtLastPage, onVerseChange, onStudyVerse }: PagerProps) {
   const { book, books, chapter } = data;
   const here = { abbrev: book.abbrev, chapter: chapter.number };
   const prev = adjacentReference(mode, here, 'prev');
@@ -153,6 +182,7 @@ function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, 
       startVerse={startVerse}
       openAtLastPage={openAtLastPage}
       onVerseChange={onVerseChange}
+      onStudyVerse={onStudyVerse}
       onNavigate={(direction) => {
         const target = direction === 'prev' ? prev : next;
         if (target) router.replace(readHref(target, { lastPage: direction === 'prev', mode }));

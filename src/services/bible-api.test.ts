@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BibleApiError, DEFAULT_BIBLE_API_URL, createBibleApi, resolveBaseUrl } from './bible-api';
+import { BibleApiError, DEFAULT_BIBLE_API_URL, apiBaseUrl, createBibleApi, resolveBaseUrl } from './bible-api';
 
 const BASE = 'https://api.exemplo.test/api';
 
@@ -27,6 +27,30 @@ const livros = [
 function api(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>, timeoutMs = 10_000) {
   return createBibleApi({ baseUrl: BASE, fetchImpl, timeoutMs });
 }
+
+describe('URL da API própria', () => {
+  it('o padrão é a API própria no Render (só o servidor, sem /api)', () => {
+    expect(DEFAULT_BIBLE_API_URL).toBe('https://biblia-para-todos-api.onrender.com');
+  });
+
+  it('apiBaseUrl acrescenta /api e não duplica', () => {
+    expect(apiBaseUrl('https://biblia-para-todos-api.onrender.com')).toBe('https://biblia-para-todos-api.onrender.com/api');
+    expect(apiBaseUrl('https://biblia-para-todos-api.onrender.com/')).toBe('https://biblia-para-todos-api.onrender.com/api');
+    expect(apiBaseUrl('https://minha.api/api')).toBe('https://minha.api/api');
+  });
+
+  it('as chamadas vão para <servidor>/api/... e nunca levam Authorization', async () => {
+    const seen: { url: string; headers: Record<string, string> }[] = [];
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      seen.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+      return json(salmo23);
+    };
+    const bible = createBibleApi({ baseUrl: 'https://servidor.test', fetchImpl });
+    await bible.getChapter('nvi', 'sl', 23);
+    expect(seen[0].url).toBe('https://servidor.test/api/verses/nvi/sl/23');
+    expect(Object.keys(seen[0].headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+  });
+});
 
 describe('resolveBaseUrl (fallback de URL)', () => {
   it('usa o endereço oficial quando a variável não existe ou está vazia', () => {
@@ -148,7 +172,7 @@ describe('timeout', () => {
     expect(erro).toMatchObject({ kind: 'timeout' });
   });
 
-  it('o padrão é 10 segundos', async () => {
+  it('o padrão é 30 segundos', async () => {
     vi.useFakeTimers();
     try {
       let abortou = false;
@@ -162,7 +186,7 @@ describe('timeout', () => {
       const bible = createBibleApi({ baseUrl: BASE, fetchImpl });
       const pendente = bible.getVersions().catch((e: unknown) => e);
 
-      await vi.advanceTimersByTimeAsync(9_999);
+      await vi.advanceTimersByTimeAsync(29_999);
       expect(abortou).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       expect(abortou).toBe(true);

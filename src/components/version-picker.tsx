@@ -43,7 +43,7 @@ export function VersionPicker({ compact = false }: { compact?: boolean }) {
         { borderColor: theme.border, backgroundColor: code === version ? theme.backgroundSelected : theme.backgroundElement },
       ]}>
       <ThemedText type="small">{label}</ThemedText>
-      {code === version && <ThemedText type="smallBold" themeColor="accent">✓</ThemedText>}
+      {code === version && <ThemedText type="smallBold">✓</ThemedText>}
     </Pressable>
   );
 

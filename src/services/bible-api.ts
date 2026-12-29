@@ -1,10 +1,12 @@
 /**
- * Cliente da API pública A Bíblia Digital. Sem token nem segredo.
+ * Cliente da API da Bíblia (instância própria, com os mesmos contratos da A Bíblia Digital).
+ * A leitura é aberta: nenhuma chamada daqui leva token nem segredo (o token de login só vai
+ * para `/api/study/*`, em `study-api.ts`).
  *
- * - Timeout de 10 s por chamada.
+ * - Timeout de 30 s por chamada (o plano gratuito do Render dorme e leva até ~30 s para acordar).
  * - Erros HTTP, de rede, de timeout e de resposta inesperada viram `BibleApiError` com mensagem em pt-BR.
  * - Cache em memória de versões, livros e capítulos lidos (e das chamadas em andamento).
- * - URL base: `EXPO_PUBLIC_BIBLE_API_URL`, com fallback para o endereço oficial.
+ * - URL base: `EXPO_PUBLIC_BIBLE_API_URL` (só o endereço do servidor, sem `/api`; se vier com `/api`, também vale).
  */
 import type {
   BibleVersion,
@@ -17,8 +19,8 @@ import type {
 } from '../types/bible';
 import { correctChapterCount } from '../lib/canon';
 
-export const DEFAULT_BIBLE_API_URL = 'https://abibliadigital.api.br/api';
-export const REQUEST_TIMEOUT_MS = 10_000;
+export const DEFAULT_BIBLE_API_URL = 'https://biblia-para-todos-api.onrender.com';
+export const REQUEST_TIMEOUT_MS = 30_000;
 
 export type BibleApiErrorKind = 'http' | 'network' | 'timeout' | 'parse';
 
@@ -48,6 +50,12 @@ export function resolveBaseUrl(raw: string | undefined | null): string {
     }
   }
   return DEFAULT_BIBLE_API_URL;
+}
+
+/** Prefixo das rotas: o endereço do servidor + `/api` (sem duplicar, se a variável já terminar em `/api`). */
+export function apiBaseUrl(baseUrl: string): string {
+  const root = baseUrl.replace(/\/+$/, '');
+  return root.endsWith('/api') ? root : `${root}/api`;
 }
 
 export function httpErrorMessage(status: number): string {
@@ -105,6 +113,7 @@ export function parseBook(value: unknown): Book {
 
 export function createBibleApi(options: BibleApiOptions = {}) {
   const baseUrl = resolveBaseUrl(options.baseUrl);
+  const prefix = apiBaseUrl(baseUrl);
   const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
 
@@ -121,7 +130,7 @@ export function createBibleApi(options: BibleApiOptions = {}) {
     try {
       let response: Response;
       try {
-        response = await fetchImpl(`${baseUrl}${path}`, {
+        response = await fetchImpl(`${prefix}${path}`, {
           ...init,
           headers: { Accept: 'application/json', ...(init?.headers as Record<string, string> | undefined) },
           signal: controller.signal,

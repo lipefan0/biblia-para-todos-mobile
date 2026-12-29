@@ -42,3 +42,27 @@ jobs:
 
       - name: Testes unitários
         run: npm test
+
+  # Garante que o app empacota nas três plataformas. Sem rede além do npm e sem variáveis
+  # EXPO_PUBLIC_FIREBASE_*: nesse caso o login fica indisponível, e o build não pode quebrar por isso.
+  export:
+    name: Exportar (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Exportar ${{ matrix.platform }}
+        run: npx expo export --platform ${{ matrix.platform }}
