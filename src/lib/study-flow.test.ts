@@ -4,6 +4,7 @@ import { createStudyApi } from '../services/study-api';
 import { createStudyCache, type KeyValueStorage } from './study-cache';
 import {
   STUDY_DISCLAIMER,
+  STUDY_LOGIN_INVITE,
   STUDY_PRIVACY_NOTICE,
   WAITLIST_CTA,
   ask,
@@ -226,5 +227,21 @@ describe('textos e contadores', () => {
   it('avisos obrigatórios', () => {
     expect(STUDY_DISCLAIMER).toBe('Apoio de estudo gerado por IA. Não substitui a orientação de um pastor, padre ou teólogo.');
     expect(STUDY_PRIVACY_NOTICE).toMatch(/dados pessoais/);
+  });
+});
+
+describe('convite para entrar (o login não fica dentro do estudo)', () => {
+  it('sem login e sem cache, o fluxo só pede conta (sem rede) e o convite leva à página de Conta', async () => {
+    const fetchFn = vi.fn();
+    const deps: StudyDeps = {
+      api: createStudyApi({ baseUrl: BASE, getIdToken: async () => null, fetchImpl: fetchFn as unknown as typeof fetch }),
+      cache: createStudyCache(memoryStorage()),
+      isSignedIn: () => false,
+    };
+    expect(await explain(deps, REF, 'palavras')).toEqual({ kind: 'needs-login' });
+    expect(await ask(deps, REF, 'O que é graça?')).toEqual({ kind: 'needs-login' });
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(STUDY_LOGIN_INVITE.cta).toBe('Entrar na conta');
+    expect(STUDY_LOGIN_INVITE.body).toContain('5 dúvidas por dia');
   });
 });

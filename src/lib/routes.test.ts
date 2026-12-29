@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookHref, readHref } from './routes';
+import { LOGIN_HREF, bookHref, readHref } from './routes';
+
+describe('rota de login', () => {
+  it('a conta tem rota própria `/login`, fora da leitura', () => {
+    expect(LOGIN_HREF).toBe('/login');
+  });
+});
 
 describe('rotas com modo de leitura', () => {
   it('sem modo, a rota não leva o parâmetro', () => {

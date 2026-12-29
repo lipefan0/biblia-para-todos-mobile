@@ -1,12 +1,13 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { PagedChapter } from '@/components/paged-chapter';
 import { Screen } from '@/components/screen';
-import { StudySheet } from '@/components/study-sheet';
 import { StateView } from '@/components/state-view';
+import { StudyFab } from '@/components/study-fab';
+import { StudySheet } from '@/components/study-sheet';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { VersionPicker } from '@/components/version-picker';
@@ -20,7 +21,8 @@ import { versionLabel } from '@/lib/versions';
 import { bookNameOf } from '@/lib/canon';
 import { parseChapterParam, parseVerseParam } from '@/lib/chapters';
 import { adjacentReference, edgeLabel, MODE_INFO, parseModeParam, positionLabel, type ReadingModeId } from '@/lib/reading-modes';
-import { isLastPageParam, readHref } from '@/lib/routes';
+import { isLastPageParam, LOGIN_HREF, readHref } from '@/lib/routes';
+import { fabReserve } from '@/lib/study-fab';
 import { bibleApi } from '@/services/bible-api';
 import type { Book, Chapter } from '@/types/bible';
 import type { StudyRef } from '@/types/study';
@@ -41,11 +43,18 @@ export default function ReadScreen() {
   const chapterKey = `${abbrev}:${params.chapter}`;
   const [reading, setReading] = useState<{ key: string; verse: number } | null>(null);
   const startVerse = reading?.key === chapterKey ? reading.verse : targetVerse;
-  // Assistente de estudo: aberto pelo toque num versículo ou pelo botão "Estudar".
+  // Assistente de estudo: aberto pelo toque num versículo ou pelo botão flutuante (versículo atual).
   const [study, setStudy] = useState<StudyRef | null>(null);
   const openStudy = (verse: number) => {
     if (data.status !== 'success') return;
     setStudy({ version, abbrev: data.data.book.abbrev, chapter: data.data.chapter.number, verse });
+  };
+  const currentVerse = reading?.key === chapterKey ? reading.verse : (targetVerse ?? 1);
+  // "Entrar na conta": fecha a folha e abre `/login` por cima da leitura (que continua aqui, na mesma página).
+  const goToLogin = () => {
+    setStudy(null);
+    // No iOS a folha leva um instante para sair; abrir a rota junto com ela pode ser ignorado.
+    setTimeout(() => router.push(LOGIN_HREF), Platform.OS === 'ios' ? 400 : 0);
   };
 
   const data = useAsyncData<Loaded>(`read:${version}:${abbrev}:${params.chapter}`, async () => {
@@ -77,14 +86,6 @@ export default function ReadScreen() {
 
       <View style={[styles.toolbar, { borderColor: theme.border }]}>
         <VersionPicker compact />
-        <Button
-          label="Estudar"
-          variant="secondary"
-          accessibilityLabel="Estudar o versículo atual com o assistente"
-          disabled={data.status !== 'success'}
-          onPress={() => openStudy(reading?.key === chapterKey ? reading.verse : (targetVerse ?? 1))}
-          style={styles.fontButton}
-        />
         <View style={styles.fontControls}>
           <Button
             label="A-"
@@ -128,13 +129,14 @@ export default function ReadScreen() {
         <StateView kind="empty" message="Este capítulo não tem versículos nesta versão." />
       )}
       {data.status === 'success' && data.data.chapter.verses.length > 0 && (
-        <ReaderPager data={data.data} mode={mode} version={version} fontScale={fontScale} targetVerse={targetVerse} startVerse={startVerse} openAtLastPage={openAtLastPage} onVerseChange={(verse) => setReading({ key: chapterKey, verse })} onStudyVerse={openStudy} />
+        <ReaderPager data={data.data} mode={mode} version={version} fontScale={fontScale} targetVerse={targetVerse} startVerse={startVerse} openAtLastPage={openAtLastPage} onVerseChange={(verse) => setReading({ key: chapterKey, verse })} onStudyVerse={openStudy} onStudyFab={() => openStudy(currentVerse)} />
       )}
 
       <StudySheet
         visible={study !== null}
         onClose={() => setStudy(null)}
         passage={study}
+        onLogin={goToLogin}
         label={
           study && data.status === 'success'
             ? `${formatReference(data.data.book.name, study.chapter, study.verse)} (${versionLabel(study.version)})`
@@ -155,10 +157,12 @@ type PagerProps = {
   openAtLastPage: boolean;
   onVerseChange: (verse: number) => void;
   onStudyVerse: (verse: number) => void;
+  /** Botão flutuante: estudar o versículo atual. */
+  onStudyFab: () => void;
 };
 
 /** Leitor paginado; o capítulo anterior e o seguinte seguem a ordem do modo (inclusive entre livros). */
-function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, openAtLastPage, onVerseChange, onStudyVerse }: PagerProps) {
+function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, openAtLastPage, onVerseChange, onStudyVerse, onStudyFab }: PagerProps) {
   const { book, books, chapter } = data;
   const here = { abbrev: book.abbrev, chapter: chapter.number };
   const prev = adjacentReference(mode, here, 'prev');
@@ -183,6 +187,8 @@ function ReaderPager({ data, mode, version, fontScale, targetVerse, startVerse, 
       openAtLastPage={openAtLastPage}
       onVerseChange={onVerseChange}
       onStudyVerse={onStudyVerse}
+      overlay={<StudyFab onPress={onStudyFab} />}
+      bottomReserve={fabReserve(Spacing.three)}
       onNavigate={(direction) => {
         const target = direction === 'prev' ? prev : next;
         if (target) router.replace(readHref(target, { lastPage: direction === 'prev', mode }));

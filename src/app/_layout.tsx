@@ -39,6 +39,8 @@ function ThemedStack() {
           <AuthProvider>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              {/* Conta e login por cima da leitura: ao entrar, `router.back()` volta ao capítulo. */}
+              <Stack.Screen name="login" options={{ title: 'Conta', headerBackTitle: 'Voltar' }} />
               <Stack.Screen name="livro/[abbrev]" options={{ title: 'Capítulos', headerBackTitle: 'Bíblia' }} />
               {/* Sem o gesto de voltar do iOS: arrastar na leitura troca de página; o botão Voltar do cabeçalho segue valendo. */}
               <Stack.Screen

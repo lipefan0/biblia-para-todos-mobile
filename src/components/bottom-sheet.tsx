@@ -15,6 +15,8 @@ type BottomSheetProps = {
   children: ReactNode;
   /** Rodapé fixo (botões). Sem ele, a folha termina com "Fechar". */
   footer?: ReactNode;
+  /** Visual mais calmo: título discreto (referência), mais respiro entre os blocos. */
+  calm?: boolean;
 };
 
 /**
@@ -22,7 +24,7 @@ type BottomSheetProps = {
  * botão, toque fora ou voltar do Android. Feita com `Modal` do React Native, que roda igual no
  * Android, no iOS e na web (o `BottomSheet` do `@expo/ui` não tem equivalente estável na web).
  */
-export function BottomSheet({ visible, onClose, title, children, footer }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, footer, calm = false }: BottomSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -39,13 +41,17 @@ export function BottomSheet({ visible, onClose, title, children, footer }: Botto
         <View
           style={[
             styles.sheet,
+            calm && styles.sheetCalm,
             { backgroundColor: theme.background, borderColor: theme.border, paddingBottom: Spacing.three + insets.bottom },
           ]}>
           <View style={[styles.handle, { backgroundColor: theme.border }]} />
-          <ThemedText type="heading" accessibilityRole="header">
+          <ThemedText
+            type={calm ? 'smallBold' : 'heading'}
+            themeColor={calm ? 'textSecondary' : undefined}
+            accessibilityRole="header">
             {title}
           </ThemedText>
-          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.body, calm && styles.bodyCalm]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           {footer ?? <Button label="Fechar" variant="secondary" onPress={onClose} />}
@@ -71,6 +77,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: 0,
   },
+  sheetCalm: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, gap: Spacing.three },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: Radius.pill },
   body: { gap: Spacing.two, paddingBottom: Spacing.two },
+  bodyCalm: { gap: Spacing.four, paddingBottom: Spacing.three },
 });

@@ -25,6 +25,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Busca</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="conta">
+        <NativeTabs.Trigger.Label>Conta</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="account_circle" />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
