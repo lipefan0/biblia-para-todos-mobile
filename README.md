@@ -7,7 +7,7 @@ App móvel (Expo SDK 58, Expo Router) para ler a Bíblia em português, com tema
 - **Início**: versículo aleatório com referência, "Outro versículo", "Ler capítulo completo", seletor rápido de versão e atalhos (Salmos, Provérbios, João, Gênesis).
 - **Bíblia**: os 66 livros, filtro Todos / Antigo / Novo Testamento, busca por nome e número de capítulos. Livro, capítulo e leitura.
 - **Busca**: procura na versão escolhida (mínimo 2 caracteres), mostra o total de ocorrências e abre o capítulo no versículo achado.
-- **Leitura** (`src/app/read/[abbrev]/[chapter].tsx`): troca de versão sem sair do capítulo, tamanho da letra (A- / Padrão / A+), capítulo anterior e próximo.
+- **Leitura** (`src/app/read/[abbrev]/[chapter].tsx`): leitura paginada estilo Kindle, sem rolagem vertical. Passe a página arrastando para o lado ou com os botões ‹ e › (para web); o rodapé mostra "Página X de Y" e a faixa de versículos. Na última página segue para o próximo capítulo; na primeira, volta ao anterior. Troca de versão e tamanho da letra (A- / Padrão / A+) recalculam as páginas mantendo o versículo lido. O motor de paginação está em `src/lib/paginate-chapter.ts` (puro, com testes).
 - A versão (padrão NVI) e o tamanho da letra ficam guardados no aparelho.
 
 ## Como rodar
