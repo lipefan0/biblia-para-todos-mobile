@@ -38,3 +38,14 @@ describe('contraste (AA, 4.5:1) das combinações novas', () => {
     });
   }
 });
+
+describe('✓ da versão escolhida (seletor de versões)', () => {
+  it.each(['light', 'dark'] as const)('%s: o ✓ em `text` sobre a linha selecionada passa de 4,5:1', (scheme) => {
+    const c = Colors[scheme];
+    expect(contrastRatio(c.text, c.backgroundSelected)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('no tema claro, `accent` sobre a linha selecionada NÃO passa (por isso o ✓ usa `text`)', () => {
+    expect(contrastRatio(Colors.light.accent, Colors.light.backgroundSelected)).toBeLessThan(4.5);
+  });
+});
