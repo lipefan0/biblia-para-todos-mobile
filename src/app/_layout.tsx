@@ -1,20 +1,56 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
+import { Colors } from '@/constants/theme';
 import { ReaderSettingsProvider } from '@/contexts/reader-settings';
+import { ThemePreferenceProvider, useActiveScheme } from '@/contexts/theme-preference';
+import type { ColorScheme } from '@/lib/palette';
+import { statusBarStyle } from '@/lib/theme';
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+/** Tema de navegação (cabeçalho, fundo) com as cores da paleta do app. */
+function navigationTheme(scheme: ColorScheme) {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const colors = Colors[scheme];
+  return {
+    ...base,
+    dark: scheme === 'dark',
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      background: colors.background,
+      card: colors.backgroundElement,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.accent,
+    },
+  };
+}
+
+function ThemedStack() {
+  const scheme = useActiveScheme();
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationTheme(scheme)}>
+      <StatusBar style={statusBarStyle(scheme)} />
       <ReaderSettingsProvider>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="livro/[abbrev]" options={{ title: 'Capítulos', headerBackTitle: 'Bíblia' }} />
-          <Stack.Screen name="read/[abbrev]/[chapter]" options={{ title: 'Leitura', headerBackTitle: 'Voltar' }} />
+          {/* Sem o gesto de voltar do iOS: arrastar na leitura troca de página; o botão Voltar do cabeçalho segue valendo. */}
+          <Stack.Screen
+            name="read/[abbrev]/[chapter]"
+            options={{ title: 'Leitura', headerBackTitle: 'Voltar', gestureEnabled: false }}
+          />
         </Stack>
       </ReaderSettingsProvider>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemePreferenceProvider>
+      <ThemedStack />
+    </ThemePreferenceProvider>
   );
 }

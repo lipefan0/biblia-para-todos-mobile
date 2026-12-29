@@ -4,11 +4,9 @@
  */
 
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useActiveScheme } from '@/contexts/theme-preference';
 
+/** Cores do tema em uso (escolha do usuário ou, sem escolha, o tema do aparelho). */
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  return Colors[useActiveScheme()];
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { PagedChapter } from '@/components/paged-chapter';
 import { Screen } from '@/components/screen';
 import { StateView } from '@/components/state-view';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { VersionPicker } from '@/components/version-picker';
 import { Spacing } from '@/constants/theme';
 import { useReaderSettings } from '@/contexts/reader-settings';
@@ -48,7 +49,7 @@ export default function ReadScreen() {
 
   return (
     <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title }} />
+      <Stack.Screen options={{ title, headerRight: () => <ThemeToggle /> }} />
 
       <View style={[styles.toolbar, { borderColor: theme.border }]}>
         <VersionPicker compact />
