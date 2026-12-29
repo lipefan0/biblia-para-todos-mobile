@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -66,6 +66,10 @@ type Props = {
   onVerseChange?: (verse: number) => void;
   /** Toque num versículo: abre o assistente de estudo daquela passagem. */
   onStudyVerse?: (verse: number) => void;
+  /** Elemento flutuante sobre a página (botão do assistente), no canto inferior direito da área de leitura. */
+  overlay?: ReactNode;
+  /** Espaço extra embaixo de cada página, para o `overlay` não cobrir texto. */
+  bottomReserve?: number;
   /** Pedido de troca de capítulo; quem decide o destino é a tela (modo de leitura). */
   onNavigate: (direction: 'prev' | 'next') => void;
 };
@@ -85,6 +89,8 @@ export function PagedChapter({
   openAtLastPage = false,
   onVerseChange,
   onStudyVerse,
+  overlay,
+  bottomReserve = 0,
   onNavigate,
 }: Props) {
   const theme = useTheme();
@@ -105,7 +111,7 @@ export function PagedChapter({
   const fontSize = BASE_FONT_SIZE * fontScale;
   const lineHeight = Math.round(fontSize * LINE_HEIGHT_FACTOR);
   const contentWidth = area ? Math.max(area.width - PAGE_PADDING_H * 2, 1) : 0;
-  const contentHeight = area ? Math.max(area.height - PAGE_PADDING_V * 2 - HEIGHT_SAFETY, lineHeight) : 0;
+  const contentHeight = area ? Math.max(area.height - PAGE_PADDING_V * 2 - bottomReserve - HEIGHT_SAFETY, lineHeight) : 0;
   const signature = area ? `${chapter.number}|${contentWidth}x${contentHeight}|${fontSize}` : '';
 
   const measuredNow = measured?.signature === signature ? measured : null;
@@ -283,7 +289,7 @@ export function PagedChapter({
           }
           const page = pages[item.pageIndex];
           return (
-            <View style={[styles.page, { width: area.width, height: area.height }]}>
+            <View style={[styles.page, { width: area.width, height: area.height, paddingBottom: PAGE_PADDING_V + bottomReserve }]}>
               {page.segments.map((segment) => (
                 <VerseText
                   key={`${segment.verse}-${segment.startsVerse ? 's' : 'c'}`}
@@ -312,6 +318,7 @@ export function PagedChapter({
     <View style={styles.root}>
       <View ref={areaRef} style={styles.area} onLayout={onLayout}>
         {body}
+        {overlay}
       </View>
       <View style={[styles.footer, { borderColor: theme.border }]}>
         <Button

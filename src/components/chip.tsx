@@ -10,9 +10,11 @@ type ChipProps = {
   selected?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
+  /** `soft`: sem borda, fundo suave (menos peso visual, como na folha de estudo). */
+  tone?: 'default' | 'soft';
 };
 
-export function Chip({ label, selected = false, onPress, accessibilityLabel }: ChipProps) {
+export function Chip({ label, selected = false, onPress, accessibilityLabel, tone = 'default' }: ChipProps) {
   const theme = useTheme();
 
   return (
@@ -24,8 +26,8 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel }: C
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.accent : theme.backgroundElement,
-          borderColor: selected ? theme.accent : theme.border,
+          backgroundColor: selected ? theme.accent : tone === 'soft' ? theme.backgroundSelected : theme.backgroundElement,
+          borderColor: selected ? theme.accent : tone === 'soft' ? 'transparent' : theme.border,
         },
         pressed && styles.pressed,
       ]}>

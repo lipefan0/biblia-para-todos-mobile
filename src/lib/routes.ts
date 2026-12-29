@@ -36,6 +36,9 @@ export function bookHref(abbrev: string, mode?: ReadingModeId): Href {
   return { pathname: '/livro/[abbrev]', params };
 }
 
+/** Tela de conta e login (rota do Stack, fora das abas). A leitura volta com `router.back()`. */
+export const LOGIN_HREF: Href = '/login';
+
 /** Atalhos da tela inicial: livro e capítulo 1. */
 export const SHORTCUTS: readonly { label: string; abbrev: string }[] = [
   { label: 'Salmos', abbrev: 'sl' },

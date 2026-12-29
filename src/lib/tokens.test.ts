@@ -39,6 +39,25 @@ describe('contraste (AA, 4.5:1) das combinações novas', () => {
   }
 });
 
+describe('folha de estudo e página de Conta (AA, 4,5:1)', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    const c = Colors[scheme];
+    const pairs: [string, string, string][] = [
+      ['Fechar/links (accent) no fundo da folha', c.accent, c.background],
+      ['"Entrar na conta" (onAccent no accent)', c.onAccent, c.accent],
+      ['texto nos chips e cartões suaves', c.text, c.backgroundSelected],
+      ['texto secundário nos cartões suaves', c.textSecondary, c.backgroundSelected],
+      ['placeholder do campo de dúvida', c.textSecondary, c.backgroundSelected],
+      ['erro (danger) no cartão suave', c.danger, c.backgroundSelected],
+      ['texto do cartão de conta', c.text, c.backgroundElement],
+      ['texto secundário do cartão de conta', c.textSecondary, c.backgroundElement],
+    ];
+    it.each(pairs)(`${scheme}: %s`, (_name, fg, bg) => {
+      expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 describe('✓ da versão escolhida (seletor de versões)', () => {
   it.each(['light', 'dark'] as const)('%s: o ✓ em `text` sobre a linha selecionada passa de 4,5:1', (scheme) => {
     const c = Colors[scheme];

@@ -173,6 +173,15 @@ export const STUDY_DISCLAIMER =
 export const STUDY_PRIVACY_NOTICE =
   'Não inclua dados pessoais (nome, telefone, endereço, documentos) nas suas perguntas. Elas são enviadas a um serviço de IA para gerar a resposta.';
 
+/** Convite mostrado na folha quando não há login: o login mora na aba Conta, não dentro do estudo. */
+export const STUDY_LOGIN_INVITE = {
+  title: 'O assistente gratuito usa uma conta',
+  body: 'Entre para tirar até 5 dúvidas por dia. Ler a Bíblia continua sem conta.',
+  cta: 'Entrar na conta',
+  /** Build sem Firebase configurado: não há para onde entrar. */
+  unavailableBody: 'O login ainda não está ativo nesta versão do app. A leitura da Bíblia continua normalmente.',
+} as const;
+
 export const MODE_TITLES: Record<StudyMode, string> = {
   palavras: 'Palavras da época',
   contexto: 'Contexto histórico',

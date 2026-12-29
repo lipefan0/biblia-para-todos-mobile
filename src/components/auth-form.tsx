@@ -11,9 +11,10 @@ import { ThemedText } from './themed-text';
 
 /**
  * Entrar / Criar conta (e-mail e senha), "Esqueci minha senha" e, só na web, "Continuar com o Google".
- * Aparece só quando a pessoa toca no assistente: ler a Bíblia nunca pede conta.
+ * Vive na página de Conta (aba e rota `/login`), nunca dentro do estudo: ler a Bíblia nunca pede conta.
+ * `onSignedIn` é chamado quando entrar ou criar a conta dá certo (não no "Esqueci minha senha").
  */
-export function AuthForm({ reason }: { reason?: string }) {
+export function AuthForm({ reason, onSignedIn }: { reason?: string; onSignedIn?: () => void }) {
   const theme = useTheme();
   const { available, googleAvailable, actions } = useAuth();
   const [mode, setMode] = useState<AuthMode>('signin');
@@ -26,7 +27,7 @@ export function AuthForm({ reason }: { reason?: string }) {
   if (!available) {
     return (
       <View style={styles.box} accessibilityLiveRegion="polite">
-        <ThemedText type="smallBold">O assistente de estudo precisa de uma conta, mas o login ainda não está ativo nesta versão do app.</ThemedText>
+        <ThemedText type="smallBold">O login ainda não está ativo nesta versão do app.</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           A leitura da Bíblia continua normalmente.
         </ThemedText>
@@ -34,7 +35,7 @@ export function AuthForm({ reason }: { reason?: string }) {
     );
   }
 
-  const run = async (action: () => Promise<{ ok: boolean; message?: string }>) => {
+  const run = async (action: () => Promise<{ ok: boolean; message?: string }>, entersAccount = false) => {
     setBusy(true);
     setError(null);
     setInfo(null);
@@ -42,6 +43,7 @@ export function AuthForm({ reason }: { reason?: string }) {
     setBusy(false);
     if (!result.ok) setError(result.message ?? null);
     else if (result.message) setInfo(result.message);
+    if (result.ok && entersAccount) onSignedIn?.();
   };
 
   const input = [styles.input, { borderColor: theme.border, backgroundColor: theme.backgroundElement, color: theme.text }];
@@ -49,9 +51,9 @@ export function AuthForm({ reason }: { reason?: string }) {
 
   return (
     <View style={styles.box}>
-      <ThemedText type="smallBold">{reason ?? 'Para usar o assistente de estudo, entre na sua conta.'}</ThemedText>
+      <ThemedText type="heading">{reason ?? (signup ? 'Criar conta' : 'Entrar na conta')}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        É grátis e serve só para controlar o limite diário. Ler a Bíblia continua sem conta.
+        É grátis e serve só para controlar o limite diário do assistente de estudo. Ler a Bíblia continua sem conta.
       </ThemedText>
 
       <TextInput
@@ -81,7 +83,7 @@ export function AuthForm({ reason }: { reason?: string }) {
         autoComplete={signup ? 'new-password' : 'current-password'}
         textContentType={signup ? 'newPassword' : 'password'}
         editable={!busy}
-        onSubmitEditing={() => run(() => actions.submit(mode, email, password))}
+        onSubmitEditing={() => run(() => actions.submit(mode, email, password), true)}
       />
 
       {error && (
@@ -98,10 +100,10 @@ export function AuthForm({ reason }: { reason?: string }) {
       <Button
         label={busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'}
         disabled={busy}
-        onPress={() => run(() => actions.submit(mode, email, password))}
+        onPress={() => run(() => actions.submit(mode, email, password), true)}
       />
       {googleAvailable && (
-        <Button label="Continuar com o Google" variant="secondary" disabled={busy} onPress={() => run(() => actions.google())} />
+        <Button label="Continuar com o Google" variant="secondary" disabled={busy} onPress={() => run(() => actions.google(), true)} />
       )}
       <View style={styles.links}>
         <Button
