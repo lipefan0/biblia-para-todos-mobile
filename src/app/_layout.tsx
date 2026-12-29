@@ -1,18 +1,20 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { ReaderSettingsProvider } from '@/contexts/reader-settings';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <ReaderSettingsProvider>
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="livro/[abbrev]" options={{ title: 'Capítulos', headerBackTitle: 'Bíblia' }} />
+          <Stack.Screen name="read/[abbrev]/[chapter]" options={{ title: 'Leitura', headerBackTitle: 'Voltar' }} />
+        </Stack>
+      </ReaderSettingsProvider>
     </ThemeProvider>
   );
 }

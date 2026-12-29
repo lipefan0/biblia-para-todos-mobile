@@ -14,6 +14,11 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    accent: '#1F6FDB',
+    onAccent: '#ffffff',
+    border: '#D9DBE0',
+    danger: '#B3261E',
+    highlight: '#FFF1B8',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +26,11 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    accent: '#6AA6FF',
+    onAccent: '#001A3D',
+    border: '#2E3135',
+    danger: '#F2B8B5',
+    highlight: '#4A3F10',
   },
 } as const;
 
